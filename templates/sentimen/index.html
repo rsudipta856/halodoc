@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisis Sentimen - Halodoc Review Analysis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #e11d48; /* Deep Rose / Health Pink */
+            --secondary: #fbcfe8; /* Soft Pink */
+            --success: #10B981; 
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --background: #fff1f2; /* Soft light pink background */
+            --surface: #ffffff;
+            --surface-border: #fce7f3;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background Orbs */
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.6;
+            z-index: -1;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: #fda4af;
+            top: -100px;
+            left: -100px;
+        }
+
+        .orb-2 {
+            width: 300px;
+            height: 300px;
+            background: #f9a8d4;
+            bottom: -50px;
+            right: -50px;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 30px); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .health-card {
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px -10px rgba(225, 29, 72, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .header-text {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header-text h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .header-text p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: var(--text-main);
+            font-size: 1.1rem;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #fffafb;
+            border: 2px solid var(--surface-border);
+            border-radius: 16px;
+            padding: 20px;
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.1);
+        }
+
+        .form-control::placeholder {
+            color: #cbd5e1;
+        }
+
+        .btn-submit {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), #f43f5e);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            padding: 18px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px -10px rgba(225, 29, 72, 0.5);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px -10px rgba(225, 29, 72, 0.6);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .sample-texts {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .sample-texts p {
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+
+        .sample-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .sample-btn {
+            background: #fff1f2;
+            border: 1px solid #ffe4e6;
+            color: var(--primary);
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+
+        .sample-btn:hover {
+            background: #ffe4e6;
+            transform: translateY(-2px);
+        }
+
+        /* Loading Spinner */
+        .loading-container {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #ffe4e6;
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results Area */
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-main {
+            text-align: center;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sentiment-positive {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(16, 185, 129, 0.1));
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .sentiment-negative {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.05), rgba(239, 68, 68, 0.1));
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .sentiment-neutral {
+            background: linear-gradient(135deg, rgba(100, 116, 139, 0.05), rgba(100, 116, 139, 0.1));
+            border: 1px solid rgba(100, 116, 139, 0.2);
+        }
+
+        .emoji-icon {
+            font-size: 5rem;
+            margin-bottom: 15px;
+            animation: bounce 2s infinite ease-in-out;
+            display: inline-block;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .result-desc {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .confidence-area {
+            text-align: left;
+            margin-top: 25px;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .confidence-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sentiment-positive .confidence-fill { background: var(--success); box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+        .sentiment-negative .confidence-fill { background: var(--danger); box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+        .sentiment-neutral .confidence-fill { background: var(--text-muted); box-shadow: 0 0 10px rgba(100, 116, 139, 0.4); }
+
+        .probabilities-card {
+            background: #ffffff;
+            border: 1px solid var(--surface-border);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px -10px rgba(225, 29, 72, 0.08);
+        }
+
+        .probabilities-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .prob-item {
+            margin-bottom: 15px;
+        }
+
+        .prob-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .prob-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @media (max-width: 600px) {
+            .health-card { padding: 25px; }
+            .header-text h2 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <div class="container">
+        <div class="health-card">
+            <div class="header-text">
+                <h2><i class="fas fa-heartbeat"></i> Analisis Sentimen</h2>
+                <p>Halodoc Review Analysis System</p>
+            </div>
+
+            <form id="sentimentForm">
+                <div class="form-group">
+                    <label class="form-label">Masukkan Teks Ulasan Kesehatan</label>
+                    <textarea class="form-control" name="text" placeholder="Ceritakan pengalaman atau ulasan Anda mengenai layanan kesehatan..." required></textarea>
+                </div>
+                
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-stethoscope"></i> Mulai Analisis Sentimen
+                </button>
+            </form>
+
+            <div class="sample-texts">
+                <p>Coba dengan contoh teks</p>
+                <div class="sample-buttons">
+                    <button type="button" class="sample-btn" onclick="setSampleText('Pelayanan dokter sangat baik, penjelasannya mudah dipahami dan obatnya manjur.')">
+                        😊 Positif
+                    </button>
+                    <button type="button" class="sample-btn" onclick="setSampleText('Aplikasi sering error saat mau nebus resep obat. Sangat merepotkan!')">
+                        😞 Negatif
+                    </button>
+                    <button type="button" class="sample-btn" onclick="setSampleText('Proses konsultasinya standar, tidak ada yang spesial tapi juga tidak buruk.')">
+                        😐 Netral
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="loading-container">
+                <div class="spinner"></div>
+                <p style="color: var(--primary); font-weight: 500;">Menganalisis sentimen dengan AI...</p>
+            </div>
+
+            <!-- Results Area -->
+            <div id="resultArea" class="result-container">
+                <div id="resultMain" class="result-main">
+                    <div class="emoji-icon" id="resultEmoji"></div>
+                    <h3 class="result-title" id="resultText"></h3>
+                    <p class="result-desc" id="resultDescription"></p>
+                    
+                    <div class="confidence-area">
+                        <div class="confidence-label">
+                            <span style="font-weight: 500;">Tingkat Kepercayaan AI</span>
+                            <span id="confidenceText" style="font-weight: 700; color: var(--primary);">0%</span>
+                        </div>
+                        <div class="confidence-bar-bg">
+                            <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="probabilities-card">
+                    <div class="probabilities-title">
+                        <i class="fas fa-chart-pie"></i>
+                        Detail Probabilitas Analisis
+                    </div>
+                    <div id="probabilitiesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setSampleText(text) {
+            const textarea = document.querySelector('textarea[name="text"]');
+            textarea.value = text;
+            textarea.focus();
+        }
+
+        document.getElementById('sentimentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // UI State
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('resultArea').style.display = 'none';
+            const btnSubmit = document.querySelector('.btn-submit');
+            btnSubmit.style.opacity = '0.7';
+            btnSubmit.style.pointerEvents = 'none';
+            
+            const formData = new FormData(this);
+            
+            fetch('/analyze/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                btnSubmit.style.opacity = '1';
+                btnSubmit.style.pointerEvents = 'auto';
+                
+                if (data.success) {
+                    showResult(data.sentiment, data.confidence, data.probabilities);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                btnSubmit.style.opacity = '1';
+                btnSubmit.style.pointerEvents = 'auto';
+                alert('Error: ' + error);
+            });
+        });
+
+        function showResult(sentiment, confidence, probabilities) {
+            const resultArea = document.getElementById('resultArea');
+            const resultMain = document.getElementById('resultMain');
+            const resultEmoji = document.getElementById('resultEmoji');
+            const resultText = document.getElementById('resultText');
+            const resultDescription = document.getElementById('resultDescription');
+            const confidenceFill = document.getElementById('confidenceFill');
+            const confidenceText = document.getElementById('confidenceText');
+            const probabilitiesList = document.getElementById('probabilitiesList');
+            
+            // Reset state
+            resultMain.className = 'result-main';
+            confidenceFill.style.width = '0%';
+            
+            // Small delay for animation feel
+            setTimeout(() => {
+                if (sentiment.toLowerCase() === 'positive') {
+                    resultMain.classList.add('sentiment-positive');
+                    resultEmoji.textContent = '✨';
+                    resultText.textContent = 'Sentimen Positif';
+                    resultDescription.textContent = 'Ulasan ini menunjukkan kepuasan terhadap layanan kesehatan!';
+                    resultText.style.color = 'var(--success)';
+                } else if (sentiment.toLowerCase() === 'negative') {
+                    resultMain.classList.add('sentiment-negative');
+                    resultEmoji.textContent = '⚠️';
+                    resultText.textContent = 'Sentimen Negatif';
+                    resultDescription.textContent = 'Ulasan ini mengindikasikan keluhan medis atau masalah layanan.';
+                    resultText.style.color = 'var(--danger)';
+                } else {
+                    resultMain.classList.add('sentiment-neutral');
+                    resultEmoji.textContent = '⚖️';
+                    resultText.textContent = 'Sentimen Netral';
+                    resultDescription.textContent = 'Ulasan ini bersifat objektif atau sekadar berbagi informasi.';
+                    resultText.style.color = 'var(--text-muted)';
+                }
+                
+                const confidencePercent = (confidence * 100).toFixed(1);
+                setTimeout(() => {
+                    confidenceFill.style.width = confidencePercent + '%';
+                }, 100);
+                confidenceText.textContent = confidencePercent + '%';
+                
+                // Probabilities
+                let probHtml = '';
+                const labels = {
+                    'positive': { text: 'Positif', color: 'var(--success)' },
+                    'negative': { text: 'Negatif', color: 'var(--danger)' },
+                    'neutral': { text: 'Netral', color: 'var(--text-muted)' }
+                };
+
+                for (const [sent, prob] of Object.entries(probabilities)) {
+                    const percent = (prob * 100).toFixed(1);
+                    const config = labels[sent.toLowerCase()] || { text: sent.charAt(0).toUpperCase() + sent.slice(1), color: 'var(--text-main)' };
+                    
+                    probHtml += `
+                        <div class="prob-item">
+                            <div class="prob-label">
+                                <span style="color: ${config.color}; font-weight: 600;">${config.text}</span>
+                                <span style="font-weight: 500;">${percent}%</span>
+                            </div>
+                            <div class="prob-bar-bg">
+                                <div class="prob-fill" style="width: 0%; background: ${config.color};" data-width="${percent}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }
+                probabilitiesList.innerHTML = probHtml;
+
+                // Animate prob bars
+                setTimeout(() => {
+                    const fills = probabilitiesList.querySelectorAll('.prob-fill');
+                    fills.forEach(fill => {
+                        fill.style.width = fill.getAttribute('data-width');
+                    });
+                }, 100);
+                
+                resultArea.style.display = 'block';
+                resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 50);
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>
